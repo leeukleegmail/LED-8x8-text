@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>8x8 Matrix Text Controller</title>
+  <style>
+    :root {
+      --bg: #f4efe4;
+      --paper: #fff9ed;
+      --ink: #1f2430;
+      --accent: #0f766e;
+      --line: #d8c9ab;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 20% 20%, #fff3d9 0%, transparent 35%),
+        radial-gradient(circle at 80% 70%, #dff6f3 0%, transparent 40%),
+        var(--bg);
+      display: grid;
+      place-items: center;
+      padding: 20px;
+    }
+
+    .card {
+      width: min(520px, 100%);
+      background: var(--paper);
+      border: 2px solid var(--line);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 10px 22px rgba(31, 36, 48, 0.12);
+    }
+
+    h1 {
+      margin: 0 0 14px;
+      font-size: 1.4rem;
+      letter-spacing: 0.02em;
+    }
+
+    form {
+      display: grid;
+      gap: 14px;
+    }
+
+    label {
+      display: grid;
+      gap: 6px;
+      font-weight: 600;
+      font-size: 0.96rem;
+    }
+
+    input, select, button {
+      font: inherit;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      padding: 10px 12px;
+      background: #fff;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    button {
+      border: none;
+      color: #fff;
+      background: var(--accent);
+      cursor: pointer;
+      font-weight: 700;
+      transition: transform 0.12s ease;
+    }
+
+    button:active {
+      transform: scale(0.99);
+    }
+
+    #status {
+      margin-top: 12px;
+      min-height: 1.2em;
+      font-size: 0.92rem;
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>ESP32-S3 8x8 Scroll Control</h1>
+    <form id="cfgForm">
+      <label>
+        Message
+        <input id="message" name="message" value="HELLO" maxlength="80" required>
+      </label>
+
+      <div class="row">
+        <label>
+          Color
+          <input id="color" name="color" type="color" value="#00ff66">
+        </label>
+
+        <label>
+          Brightness (0-255)
+          <input id="brightness" name="brightness" type="number" min="0" max="255" value="160">
+        </label>
+      </div>
+
+      <div class="row">
+        <label>
+          Speed ms/frame (30-500)
+          <input id="speed" name="speed" type="number" min="30" max="500" value="140">
+        </label>
+
+        <label>
+          Direction
+          <select id="direction" name="direction">
+            <option value="left" selected>Right to Left</option>
+            <option value="right">Left to Right</option>
+          </select>
+        </label>
+      </div>
+
+      <button type="submit">Apply</button>
+    </form>
+    <div id="status">Tip: short uppercase messages read best on an 8x8 matrix.</div>
+  </main>
+
+  <script>
+    const form = document.getElementById("cfgForm");
+    const statusEl = document.getElementById("status");
+
+    function showStatus(text, isError = false) {
+      statusEl.textContent = text;
+      statusEl.style.color = isError ? "#b00020" : "#0f5132";
+    }
+
+    async function submitConfig(event) {
+      event.preventDefault();
+      const data = new URLSearchParams(new FormData(form));
+
+      try {
+        const res = await fetch("/api/config", {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: data.toString()
+        });
+
+        if (!res.ok) {
+          throw new Error("HTTP " + res.status);
+        }
+
+        const payload = await res.json();
+        showStatus("Updated: " + payload.message);
+      } catch (err) {
+        showStatus("Update failed: " + err.message, true);
+      }
+    }
+
+    form.addEventListener("submit", submitConfig);
+  </script>
+</body>
+</html>
